@@ -72,7 +72,7 @@
     o += hs('nx_rust_gate', rg, 'B');
 
     var bb = cab2(300, 312, 182, 268, '#7a5c3a', '#987448');
-    bb += '<g transform="translate(391,340) scale(0.72) translate(-32,-32)" opacity=".9">' + Art.itemInner('empty_bottle') + '</g>';
+    if (!s.flags.cuCl_cab_bottle_box_d0_empty_bottle) bb += '<g transform="translate(391,340) scale(0.72) translate(-32,-32)" opacity=".9">' + Art.itemInner('empty_bottle') + '</g>';
     o += hs('cab_bottle_box', bb, 'C');
     o += hs('pz_au_pend', G.stand(s, 'au_pend', 'D', '#e6b94c', G.miniPl.au_pend(s.flags.pzDone_au_pend)), 'D');
     o += hs('nx_glass', SP.window(909, { w: 160, top: 104, sill: 236, view: 'lake', glass: '#3d6e6a', bars: true }), 'E');

@@ -429,7 +429,7 @@
       solveSteps: function (pz) { return computeWater(pz); },
       hint: function (pz, s, tier) {
         if (tier === 1) return '调节三座石槽 A、B、C 的水位，使水面铜莲浮台分别停到对应虚线目标水位（0–8 刻度，到达会亮绿勾）。右侧 4 个手轮阀门控制取水与注水。';
-        if (tier === 2) return '阀门规则严格固定：1 号从 A 抽一半（向下取整）给 B，2 号从 B 抽一半给 C，3 号从 C 抽一半给 A；若目标槽已满到 8 则只能装进剩余空间。4 号是圣泉向 A 注入 3 格（封顶 8）。抽不动时阀门无效。';
+        if (tier === 2) return '按按钮角标编号：1 号从 A 抽一半（向下取整）倒给 B，2 号从 B 抽一半倒给 C，3 号从 C 抽一半倒回 A；目标槽满 8 就装不下（前三个阀不改变总水量）。4 号向 A 灌水最多加 3、但 A 到 8 就满，多灌的水会从 A 顶部的溢流口排掉——只有让 A 满溢才能减少「进水量」，把总量从 8 调到目标总量 10。';
         var steps = computeWater(pz), names = ['1(A半→B)', '2(B半→C)', '3(C半→A)', '4(泉注A+3)'], seq = [], hasReset = false;
         for (var i = 0; i < steps.length; i++) {
           if (steps[i].action === 'reset') hasReset = true;
@@ -474,6 +474,9 @@
           o += Art.txt(cx - 16, 370, 'ABC'[i], 22, BRASS_L, 'font-weight="bold"');
           o += Art.txt(cx + 16, 370, String(lv), 24, hit ? GREEN : BONE, 'font-weight="bold"');
         }
+        // A 槽顶部溢流小水口与溢出小水滴（纯装饰图形，提示满 8 会外溢）
+        o += '<path d="M ' + (xs[0] + W + 2) + ' ' + (Y_TOP - 4) + ' L ' + (xs[0] + W + 16) + ' ' + (Y_TOP - 4) + ' L ' + (xs[0] + W + 16) + ' ' + (Y_TOP + 3) + '" fill="none" stroke="' + BRASS + '" stroke-width="4" stroke-linecap="round"/>' +
+          '<path d="M ' + (xs[0] + W + 16) + ' ' + (Y_TOP + 7) + ' C ' + (xs[0] + W + 21) + ' ' + (Y_TOP + 14) + ' ' + (xs[0] + W + 11) + ' ' + (Y_TOP + 14) + ' ' + (xs[0] + W + 16) + ' ' + (Y_TOP + 7) + ' Z" fill="' + WATER + '"/>';
         // Right valve panel
         o += '<rect x="508" y="12" width="222" height="394" rx="12" fill="#1d2623" stroke="#8c6b35" stroke-width="3"/>';
         var bys = [22, 118, 214, 310];
@@ -505,9 +508,16 @@
             o += '<polygon points="' + (dx2 - 6) + ',' + (top - 2) + ' ' + (dx2 + 6) + ',' + (top - 2) + ' ' + dx2 + ',' + (top + 6) + '" fill="' + BRASS_L + '"/>';
             o += Art.txt(midx, top - 16, '½', 15, BRASS_L, 'font-weight="bold" paint-order="stroke" stroke="#26322d" stroke-width="4"');
           } else {
-            o += Art.vicon('drop', mx[0], by + 19, 24) +
-              Art.txt(mx[0] + 34, by + 26, '+3', 22, BRASS_L, 'font-weight="bold"');
+            o += Art.vicon('drop', mx[0] - 14, by + 19, 22) +
+              Art.txt(mx[0] + 24, by + 26, '+3', 22, BRASS_L, 'font-weight="bold"');
+            // 满溢示意：A 小槽顶画水位线，外溢一滴水沿右侧箭头流走（纯图形，不占额外高度）
+            o += '<line x1="' + (mx[0] - 12) + '" y1="' + top + '" x2="' + (mx[0] + 14) + '" y2="' + top + '" stroke="#8ef0a0" stroke-width="2"/>';
+            o += '<path d="M ' + (mx[0] + 12) + ' ' + (top + 2) + ' Q ' + (mx[0] + 22) + ' ' + (top + 4) + ' ' + (mx[0] + 22) + ' ' + (top + 14) + '" fill="none" stroke="' + WATER + '" stroke-width="2"/>';
+            o += '<circle cx="' + (mx[0] + 22) + '" cy="' + (top + 17) + '" r="3" fill="' + WATER + '"/>';
           }
+          // 右上角黄铜编号牌 1–4（最后画避免被手轮盖住，且绝不与其他可点元素重叠）
+          o += '<circle cx="' + (bx + 20) + '" cy="' + (by + 18) + '" r="11.5" fill="url(#brassG)" stroke="#1d1409" stroke-width="2.5"/>' +
+            Art.txt(bx + 20, by + 23, String(v + 1), 14, '#23190c', 'font-weight="bold"');
           o += '</g>';
         }
         var solved = pz.lv[0] === TARGET[0] && pz.lv[1] === TARGET[1] && pz.lv[2] === TARGET[2];
