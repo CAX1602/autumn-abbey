@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="supported-color-schemes" content="dark">
 <meta name="theme-color" content="#18221f">
-<meta name="description" content="湖之四相第三相：半淹在湖水中的石砌修道院沉钟院，六房六机关、圣水棱镜灵视与金骨双结局。">
+<meta name="description" content="湖之四相第三相《沉钟院》特写版：前庭钟廊与水下骨堂两房各四面，锈湖式柜子特写与长按拉开，右侧竖向折叠背包，六座纯图形机关，圣水棱镜灵视与沉钟归相双结局。">
 <title>湖之四相·秋相：沉钟院</title>
 <link rel="stylesheet" href="css/style.css">
 <style>:root{ --brass:#c99a4b; --brass-bright:#f0cf7c; --rust:#4d857e; --teal:#88c9be; --line:rgba(201,154,75,.42); } .btn-primary{ background:linear-gradient(#35665f,#1d3d38); border-color:#8cc9be; color:#f7e7bd; } .btn-primary:hover{ border-color:#f0cf7c; } #room-name{ border-left-color:#e6b94c; background:rgba(18,28,25,.86); } .title-main{ text-shadow:0 0 30px rgba(230,185,76,.3),0 4px 14px rgba(0,0,0,.85); } .title-sub{ color:#a8d4c8; }</style>
@@ -19,14 +19,14 @@
     <div class="title-content">
       <div class="title-pre">PHASE III · THE SUNKEN ABBEY</div>
       <h1 class="title-main">沉钟院</h1>
-      <div class="title-sub">秋相 · 水下钟鸣</div>
+      <div class="title-sub">秋相 · 水下钟鸣 · 特写版</div>
       <div class="title-tag">钟在数剩下的人。</div>
       <div class="title-btns">
         <button id="btn-continue" class="btn btn-big hidden">继续游戏</button>
         <button id="btn-new" class="btn btn-big btn-primary">开始新游戏</button>
         <button id="btn-help-title" class="btn btn-big">玩法说明</button>
       </div>
-      <div class="title-foot">湖之四相 第三相 · 6 房间 24 视角 · 6 纯图形机关 · 双结局 · 离线可玩</div>
+      <div class="title-foot">特写版 · 2 房 8 面 · 长按开柜 · 右侧折叠背包 · 6 纯图形机关 · 双结局</div>
     </div>
   </div>
 
@@ -53,6 +53,8 @@
         <div id="inv-info"></div>
         <div id="inventory"></div>
       </div>
+      <button id="cu-back" class="hidden" type="button" aria-label="back"></button>
+      <button id="inv-fold" class="hidden" type="button" aria-label="fold"></button>
     </div>
   </div>
 
@@ -93,9 +95,9 @@
 <script src="js/game-logic-c.js"></script>
 <script src="js/game-steps.js"></script>
 <script src="js/art-core.js"></script>
+<script src="js/art-v2.js"></script>
 <script src="js/art-r1.js"></script>
 <script src="js/art-r2.js"></script>
-<script src="js/art-r3.js"></script>
 <script src="js/art-end.js"></script>
 <script src="js/engine-ui.js"></script>
 </body>

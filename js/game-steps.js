@@ -1,122 +1,132 @@
-/* 秋相声明式通关步骤：普通结局全流程 + 回门前直接真结局（纯 JSON op） */
+/* 秋相特写版声明式通关：普通结局「沉钟」→ 回门前 → 封后仪式 → 真结局「归相」 */
 (function (root) {
   'use strict';
-  var RL = root.RL;
-  function hs(id, item) { var o = { op: 'hs', id: id }; if (item) o.item = item; return o; }
-  function face(v) { return { op: 'face', view: v }; }
-  function solve(id) { return { op: 'solve', id: id }; }
-  function dl(which) { return { op: 'dlock', which: which }; }
-  function sl(which) { return { op: 'slock', which: which }; }
-  function comb(a, b) { return { op: 'comb', a: a, b: b }; }
-  function lens(on) { return { op: 'lens', on: on }; }
-  function saveLoad() { return { op: 'saveLoad' }; }
-  function closeModal() { return { op: 'closeModal' }; }
-  function check(o) { o.op = 'check'; return o; }
+  var RL = root.RL = root.RL || {};
+  var S = [];
+  function face(v) { S.push({ op: 'face', view: v }); }
+  function hs(id, item) { S.push(item ? { op: 'hs', id: id, item: item } : { op: 'hs', id: id }); }
+  function solve(k) { S.push({ op: 'solve', id: k }); }
+  function comb(a, b) { S.push({ op: 'comb', a: a, b: b }); }
+  function cuE(id) { S.push({ op: 'cuEnter', id: id }); }
+  function pull(key, expectLocked) { S.push(expectLocked ? { op: 'cuPull', key: key, expectLocked: true } : { op: 'cuPull', key: key }); }
+  function take(key, id) { S.push(id !== undefined ? { op: 'cuTake', key: key, id: id } : { op: 'cuTake', key: key }); }
+  function unlock(item) { S.push({ op: 'cuUnlock', item: item }); }
+  function exit() { S.push({ op: 'cuExit' }); }
+  function dm(which) { S.push({ op: 'dlock', which: which }); }
+  function sm(which) { S.push({ op: 'slock', which: which }); }
+  function cm() { S.push({ op: 'closeModal' }); }
+  function lens(on) { S.push({ op: 'lens', on: on }); }
+  function fold() { S.push({ op: 'invFold' }); }
+  function sv() { S.push({ op: 'saveLoad' }); }
+  function shot(name) { S.push({ op: 'shot', name: name }); }
+  function chk(o) { var c = { op: 'check' }; for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) c[k] = o[k]; S.push(c); }
 
-  RL.STEPS = [
-    // 1. 前厅北：取空瓶、打水、看平面浮雕；前厅西拿麻绳（先解带回形提示钮的回廊巡）
-    hs('nx_ledge'), hs('nx_ledge'),
-    hs('nx_font', 'empty_bottle'),
-    hs('nx_map_relief'), closeModal(),
-    face('narthex_w'),
-    hs('nx_rope_hang'), hs('nx_rope_hang'),
-    hs('nx_gate_cl'),
-    // 3. 回廊：解回廊巡拿火油壶，解南门符印锁进抄经室
-    face('cloister_n'),
-    hs('pz_au_hamil'), solve('au_hamil'), hs('pz_au_hamil'),
-    face('cloister_s'),
-    hs('cl_gate_clue'),
-    hs('cl_gate_sc'), sl('s_gate'), hs('cl_gate_sc'),
-    // 4. 抄经室：解星环盘拿火石与残页四，开经书架暗格拿三棱铜框
-    face('script_n'),
-    hs('pz_au_orbit'), solve('au_orbit'), hs('pz_au_orbit'),
-    hs('sc_armillary'),
-    face('script_e'),
-    hs('sc_tapestry'),
-    hs('sc_shelf'), sl('s_shelf'), hs('sc_shelf'),
-    face('script_s'),
-    hs('sc_gate_cl'),
-    face('cloister_e'),
-    hs('cl_gate_nx'),
-    // 5. 前厅东：火油润滑锈铁门（火油自动收），第 1 次刷新读档
-    face('narthex_e'),
-    hs('nx_rust_gate', 'oil_flask'),
-    check({ flag: 'rustGateOpen' }),
-    saveLoad(),
-    // 6. 回前厅北解折痕锁拿滤布，再去钟楼解三钟谱拿钟舌、取残页二、修主钟
-    face('narthex_n'),
-    hs('pz_au_rule'), solve('au_rule'), hs('pz_au_rule'),
-    hs('nx_gate_bf'),
-    face('belfry_n'),
-    hs('pz_au_pend'), solve('au_pend'), hs('pz_au_pend'),
-    hs('bf_niche'),
-    face('belfry_e'),
-    hs('bf_brazier'), hs('bf_brazier'),
-    hs('bf_main_bell', 'clapper_core'),
-    hs('bf_gate_ci'),
-    // 7. 蓄池：解圣水闸退水位，做抓钩打捞铜钥，开刻度铜锁柜
-    hs('pz_au_water'), solve('au_water'), hs('pz_au_water'),
-    comb('rope', 'iron_hook'),
-    hs('ci_pool', 'grapnel'), hs('ci_pool'),
-    face('cistern_e'),
-    hs('ci_gauge'),
-    hs('ci_cabinet'), dl('d_cistern'), hs('ci_cabinet'),
-    // 8. 滤水、合成圣水棱镜、开关灵视、第 2 次刷新读档
-    comb('filter_cloth', 'charcoal'),
-    comb('murky_water', 'filter_tube'),
-    comb('prism_frame', 'pure_water'),
-    lens(true), lens(false),
-    saveLoad(),
-    // 9. 回钟楼用铜钥开侧柜拿古钟秘印，合火绒盒
-    face('cistern_n'),
-    hs('ci_gate_bf'),
-    face('belfry_n'),
-    hs('bf_cabinet', 'brass_key'), hs('bf_cabinet'),
-    comb('flint', 'tinder'),
-    face('belfry_s'),
-    hs('bf_gate_nx'),
-    // 10. 前厅南拿残页一、听修士说话，去回廊点烛拿残页三
-    face('narthex_s'),
-    hs('nx_fresco'),
-    hs('nx_monk'),
-    face('narthex_w'),
-    hs('nx_gate_cl'),
-    hs('cl_candles', 'tinderbox'),
-    hs('cl_candles'),
-    // 11. 经前厅南水渠门去蓄池西，转南踏下退水石阶进墓穴
-    hs('cl_gate_nx'),
-    face('narthex_s'),
-    hs('nx_gate_ci'),
-    face('cistern_s'),
-    hs('ci_gate_cr'),
-    // 12. 墓穴：解圣印棺拿金骨、放秘印并用灵视唤醒
-    hs('pz_au_slide'), solve('au_slide'), hs('pz_au_slide'),
-    hs('cr_seal_pedestal', 'bell_sigil'),
-    lens(true),
-    hs('cr_seal_pedestal'),
-    // 13. 墓穴东：灵视读隐形点阵，看 935 铜牌，点壁龛烛（火绒盒收走），开数锁拿残页五
-    face('crypt_e'),
-    hs('cr_lens_clue'),
-    hs('cr_code_plate'),
-    lens(false),
-    hs('cr_candles', 'tinderbox'),
-    check({ flag: 'cryptCandlesLit' }),
-    hs('cr_niche_lock'), dl('d_crypt'),
-    check({ pages: 5, noModal: true }),
-    // 14. 墓穴西：安放金骨圣物，第 3 次读档后开普通结局
-    face('crypt_w'),
-    hs('cr_reliquary', 'gold_relic'),
-    saveLoad(),
-    check({ flag: 'relicPlaced', view: 'crypt_w', pages: 5 }),
-    hs('cr_reliquary'),
-    { op: 'confirmEnd', which: 'normal' },
-    { op: 'cinemaSkip' }
-  ];
+  // 1. 前庭北墙：圣器木柜残页1、标尺、圣纹台滤布、水位铜锁472炭芯、导览浮雕
+  cuE('cab_narthex'); pull('d0'); take('d0'); pull('d1'); exit();
+  hs('ci_gauge');
+  hs('pz_au_rule'); solve('au_rule'); hs('pz_au_rule');
+  hs('ci_cabinet'); dm('d_cistern'); hs('ci_cabinet');
+  hs('nx_map_relief'); cm();
 
-  // 从普通结局「回到门前」落在 returnView = crypt_w，条件已齐直接开真结局
+  // 2. 前庭东墙：琉璃瓶木盒空瓶、全空衣箱
+  face('narthex_e');
+  cuE('cab_bottle_box'); pull('d0'); take('d0', 'empty_bottle'); exit();
+  cuE('cab_cloak'); pull('d0'); pull('d1'); shot('cu-cloak-empty'); exit();
+
+  // 3. 前庭南墙：干绒储木盒、麻绳挂架解绳收绳
+  face('narthex_s');
+  cuE('cab_tinder'); pull('d0'); take('d0', 'tinder'); exit();
+  hs('nx_rope_hang'); hs('nx_rope_hang');
+
+  // 4. 前庭西墙：全空油桶木箱、圣水闸铁钩
+  face('narthex_w');
+  cuE('cab_oil_crate'); pull('d0'); exit();
+  hs('pz_au_water'); solve('au_water'); hs('pz_au_water');
+
+  // 5. 穿唯一互通门去骨堂（落 crypt_w）：星环台燧石（第 7 件测 >6 折叠），星图书架铜框
+  face('narthex_e'); hs('door_to_crypt');
+  face('crypt_w');
+  hs('pz_au_orbit'); solve('au_orbit'); hs('pz_au_orbit');
+  shot('inv-expanded-7'); fold(); shot('inv-folded-6plus1'); fold(); sv();
+  hs('sc_tapestry'); hs('sc_shelf'); sm('s_shelf'); hs('sc_shelf');
+
+  // 6. 回前庭：打水、滤筒滤水合棱镜、合抓钩捞铜钥、特写开锁铜柜拿秘印与残页2
+  face('crypt_w'); hs('door_to_narthex');
+  face('narthex_n');
+  hs('nx_font', 'empty_bottle');
+  comb('filter_cloth', 'charcoal');
+  comb('murky_water', 'filter_tube');
+  comb('prism_frame', 'pure_water');
+  comb('rope', 'iron_hook');
+  face('narthex_s');
+  hs('ci_pool', 'grapnel'); hs('ci_pool');
+  face('narthex_w');
+  cuE('cab_bell'); pull('d0', true); shot('cu-locked-bell-cab');
+  unlock('brass_key'); pull('d0'); take('d0', 'bell_sigil');
+  pull('d1'); take('d1'); exit();
+
+  // 7. 修主钟、骨堂巡礼盘火油、火绒盒点两烛取残页3、抄经木柜残页4
+  face('narthex_e');
+  hs('pz_au_pend'); solve('au_pend'); hs('pz_au_pend');
+  face('narthex_s');
+  hs('bf_main_bell', 'clapper_core');
+  face('narthex_e'); hs('door_to_crypt');
+  face('crypt_s');
+  hs('pz_au_hamil'); solve('au_hamil'); hs('pz_au_hamil');
+  comb('flint', 'tinder');
+  hs('cl_candles', 'tinderbox'); hs('cl_candles');
+  chk({ flag: 'candlesLit', pages: 3 });
+  face('crypt_n');
+  cuE('cab_script'); pull('d0'); take('d0'); exit();
+  chk({ pages: 4 });
+
+  // 8. 回前庭火油开锈门看935；回骨堂点墓穴烛台、灵视看628、数锁残页5、圣印棺金骨
+  face('crypt_w'); hs('door_to_narthex');
+  hs('nx_rust_gate', 'oil_flask'); hs('nx_rust_gate');
+  face('narthex_e'); hs('door_to_crypt');
+  face('crypt_e');
+  hs('cr_candles', 'tinderbox');
+  lens(true); hs('cr_lens_clue'); shot('lens-clue-628-on'); lens(false); hs('cr_lens_clue');
+  hs('cr_niche_lock'); dm('d_crypt'); chk({ pages: 5 });
+  cuE('cab_crypt_old'); pull('d0'); exit();
+  hs('pz_au_slide'); solve('au_slide'); hs('pz_au_slide');
+
+  // 9. 秘印嵌石座灵视唤醒、金骨归坛、单条背包收起测试、读档、先测真结局拦截再沉钟
+  face('crypt_n');
+  hs('cr_seal_pedestal', 'bell_sigil');
+  lens(true); hs('cr_seal_pedestal'); lens(false);
+  hs('cr_reliquary', 'gold_relic');
+  fold(); fold(); sv();
+  hs('cr_reliquary');
+  shot('confirm-normal-lit-true-dim');
+  S.push({ op: 'tryEndBlocked', which: 'true' });
+  shot('confirm-true-blocked-list');
+  S.push({ op: 'confirmEnd', which: 'normal' }, { op: 'cinemaSkip' });
+  RL.STEPS = S;
+
+  // 回门前（测试器先自动执行 cinemaBack 落 crypt_n 并触发 ON_RETURN_ENDING_GAME）：封后仪式开归相
   RL.STEPS_TRUE = [
-    check({ view: 'crypt_w', flag: 'relicPlaced', pages: 5 }),
-    hs('cr_reliquary'),
+    { op: 'hs', id: 'cr_reliquary' },
+    { op: 'check', item: 'bell_scale' },
+    { op: 'hs', id: 'cr_reliquary' },
+    { op: 'tryEndBlocked', which: 'true' },
+    { op: 'closeModal' },
+    { op: 'face', view: 'crypt_w' },
+    { op: 'hs', id: 'door_to_narthex' },
+    { op: 'face', view: 'narthex_n' },
+    { op: 'hs', id: 'nx_font', item: 'bell_scale' },
+    { op: 'check', flag: 'bellScaleSoaked' },
+    { op: 'hs', id: 'nx_font' },
+    { op: 'check', item: 'resonant_drop' },
+    { op: 'face', view: 'narthex_s' },
+    { op: 'hs', id: 'bf_main_bell', item: 'resonant_drop' },
+    { op: 'check', flag: 'bellAwakened' },
+    { op: 'shot', name: 'bell-awakened' },
+    { op: 'face', view: 'narthex_e' },
+    { op: 'hs', id: 'door_to_crypt' },
+    { op: 'face', view: 'crypt_n' },
+    { op: 'hs', id: 'cr_reliquary' },
+    { op: 'shot', name: 'confirm-true-lit-both' },
     { op: 'confirmEnd', which: 'true' },
     { op: 'cinemaSkip' }
   ];
