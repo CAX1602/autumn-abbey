@@ -775,8 +775,15 @@
       slideCache.initSteps = walkTable(INIT_POS);
       return slideCache;
     }
-    function walkTable(startPos) {
+    function defaultSelFor(posArr) {
+      for (var b = 0; b < PIECES.length; b++) {
+        for (var d = 0; d < 4; d++) if (movedPos(posArr, b, d)) return b;
+      }
+      return 0;
+    }
+    function walkTable(startPos, startSel) {
       var t = ensureSlide(), sim = startPos.slice(), out = [], guard = 0;
+      var sel = (startSel === undefined || startSel === null) ? defaultSelFor(startPos) : startSel;
       while (sim[0] !== 13 && guard++ < 300) {
         var d = t.dist.get(canonKey(sim));
         if (d === undefined) return null;
@@ -785,13 +792,15 @@
           if (t.dist.get(canonKey(nb[i].pos)) === d - 1) { mv = nb[i]; break; }
         }
         if (!mv) return null;
+        if (mv.b !== sel) { out.push({ action: 'sel', idx: mv.b }); sel = mv.b; }
         out.push({ action: 'move', idx: mv.b * 4 + mv.d });
         sim = mv.pos;
       }
       return sim[0] === 13 ? out : null;
     }
     function computeSteps(pz) {
-      var s = walkTable(pz.pos);
+      var curSel = (pz.sel === undefined || pz.sel === null) ? defaultSelFor(pz.pos) : pz.sel;
+      var s = walkTable(pz.pos, curSel);
       if (s) return s;
       var t = ensureSlide();
       return [{ action: 'reset' }].concat(t.initSteps || []);
@@ -802,113 +811,135 @@
         '<circle cx="0" cy="0" r="25" fill="none" stroke="' + BRASS_L + '" stroke-width="3" opacity=".85"/>' +
         '<path d="M -5 -20 L 5 -20 L 5 -5 L 20 -5 L 20 5 L 5 5 L 5 20 L -5 20 L -5 5 L -20 5 L -20 -5 L -5 -5 Z" fill="' + BRASS_L + '" stroke="#3a2810" stroke-width="2"/></g>';
     }
+    function pieceArtInner(b, bx, by, bw, bh) {
+      var p = PIECES[b], o = '';
+      var fill = b === 0 ? '#4a3419' : (p[0] === 1 && p[1] === 2 ? '#3b4a45' : (p[0] === 2 ? '#465650' : '#414f4a'));
+      var stroke = b === 0 ? BRASS_L : '#2a3732';
+      o += '<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="6" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (b === 0 ? 3 : 2.2) + '"/>';
+      o += '<line x1="' + (bx + 6) + '" y1="' + (by + 5) + '" x2="' + (bx + bw - 6) + '" y2="' + (by + 5) + '" stroke="' + (b === 0 ? '#8c6b35' : '#63776e') + '" stroke-width="2" opacity=".7"/>';
+      if (b === 0) o += crossEmblem(bx + bw / 2, by + bh / 2, Math.min(bw, bh) * 0.56);
+      else if (p[0] === 1 && p[1] === 2) {
+        o += '<line x1="' + (bx + bw * 0.35) + '" y1="' + (by + 14) + '" x2="' + (bx + bw * 0.35) + '" y2="' + (by + bh - 14) + '" stroke="#26332e" stroke-width="3"/>' +
+          '<line x1="' + (bx + bw * 0.65) + '" y1="' + (by + 14) + '" x2="' + (bx + bw * 0.65) + '" y2="' + (by + bh - 14) + '" stroke="#26332e" stroke-width="3"/>';
+      } else if (p[0] === 2) {
+        o += '<line x1="' + (bx + 14) + '" y1="' + (by + bh * 0.38) + '" x2="' + (bx + bw - 14) + '" y2="' + (by + bh * 0.38) + '" stroke="#26332e" stroke-width="3"/>' +
+          '<line x1="' + (bx + 14) + '" y1="' + (by + bh * 0.66) + '" x2="' + (bx + bw - 14) + '" y2="' + (by + bh * 0.66) + '" stroke="#26332e" stroke-width="3"/>';
+      } else {
+        o += '<polygon points="' + (bx + bw / 2) + ',' + (by + bh / 2 - 8) + ' ' + (bx + bw / 2 + 8) + ',' + (by + bh / 2) + ' ' + (bx + bw / 2) + ',' + (by + bh / 2 + 8) + ' ' + (bx + bw / 2 - 8) + ',' + (by + bh / 2) + '" fill="none" stroke="#6d857b" stroke-width="2"/>';
+      }
+      return o;
+    }
     U.wrapPuzzle('au_slide', {
       title: '圣印棺',
-      init: function () { return { pos: INIT_POS.slice() }; },
+      init: function () { return { pos: INIT_POS.slice(), sel: defaultSelFor(INIT_POS), moves: 0 }; },
       isSolved: function (pz) { return pz.pos[0] === 13; },
       act: function (pz, action, idx) {
-        if (action === 'reset') { pz.pos = INIT_POS.slice(); return { ok: true }; }
+        if (pz.sel === undefined || pz.sel === null || isNaN(pz.sel) || pz.sel < 0 || pz.sel >= PIECES.length) pz.sel = defaultSelFor(pz.pos);
+        if (action === 'reset') { pz.pos = INIT_POS.slice(); pz.sel = defaultSelFor(INIT_POS); pz.moves = 0; return { ok: true }; }
+        if (action === 'sel') {
+          var sb = parseInt(idx, 10);
+          if (!(sb >= 0 && sb < PIECES.length)) return { ok: false };
+          pz.sel = sb;
+          return { ok: true };
+        }
+        if (action === 'dir') {
+          var dd = parseInt(idx, 10);
+          if (!(dd >= 0 && dd < 4)) return { ok: false };
+          var npD = movedPos(pz.pos, pz.sel, dd);
+          if (!npD) return { ok: false };
+          pz.pos = npD; pz.moves = (pz.moves || 0) + 1;
+          return { ok: true };
+        }
         if (action === 'move') {
           idx = parseInt(idx, 10);
           if (!(idx >= 0 && idx < 40)) return { ok: false };
           var b = (idx / 4) | 0, d = idx % 4, np = movedPos(pz.pos, b, d);
           if (!np) return { ok: false };
-          pz.pos = np;
+          pz.pos = np; pz.sel = b; pz.moves = (pz.moves || 0) + 1;
           return { ok: true };
         }
         return { ok: true };
       },
       solveSteps: function (pz) { return computeSteps(pz); },
       hint: function (pz, s, tier) {
-        if (tier === 1) return '墓穴石阵里刻着金十字的 2×2 圣印巨石要移到棋盘正下方的发光金门出口。点石块边缘浮出的金色方向小箭头，让石块朝该方向滑动一格。';
-        if (tier === 2) return '只有当石块前方整排格子都空着时才会出现该方向的箭头；同一石块可连续点同一箭头滑多格。先腾出圣印巨石正下方的两格通道，再把它向下挪到底部正中（占住最下两行中间两格）即过关。';
+        if (tier === 1) return '把刻着金十字的 2×2 圣印大石滑到棋盘正下方的金色拱门（盖住最下面两行、中间两列即过关）。先点一块石头选中它（会亮起金边），再点它前方空格里的大金箭头，或点右侧十字方向键移动。';
+        if (tier === 2) return '右侧十字方向键移动「当前选中的石块」：金色亮的方向能走，灰色方向被挡住；点棋盘上的石块可随时切换选中。每次滑动一格，底部箭头旁的数字是你已经滑动的步数（不是关卡数）。';
         var steps = computeSteps(pz), sim = pz.pos.slice(), parts = [], hasReset = false, dNames = ['左', '右', '上', '下'];
         for (var i = 0; i < steps.length; i++) {
           var st = steps[i];
           if (st.action === 'reset') { sim = INIT_POS.slice(); hasReset = true; continue; }
+          if (st.action !== 'move') continue;
           var b = (st.idx / 4) | 0, d = st.idx % 4, x = sim[b] % 4 + 1, y = ((sim[b] / 4) | 0) + 1;
           parts.push('(' + x + ',' + y + ')向' + dNames[d]);
           var np = movedPos(sim, b, d);
           if (np) sim = np;
         }
         if (!parts.length) return '圣印石已就位。';
-        return (hasReset ? '先点 ↻ 重置石阵，再' : '') + '按石块当前左上角坐标（列,行，均从 1 起）依次滑 1 格：' + parts.join(' → ');
+        return (hasReset ? '先点 ↻ 重置石阵，再' : '') + '依次点选左上角坐标为（列,行，从1起）的石块、各滑 1 格：' + parts.join(' → ');
       },
       render: function (pz) {
+        var sel = (pz.sel !== undefined && pz.sel !== null && !isNaN(pz.sel) && pz.sel >= 0 && pz.sel < PIECES.length) ? pz.sel : defaultSelFor(pz.pos);
         var o = '', S = 62, X0 = 78, Y0 = 46;
         o += '<rect x="4" y="4" width="712" height="416" rx="12" fill="' + STONE + '" stroke="#6d5732" stroke-width="3"/>';
-        // Frame & floor cells
         o += '<rect x="' + (X0 - 14) + '" y="' + (Y0 - 14) + '" width="' + (4 * S + 28) + '" height="' + (5 * S + 28) + '" rx="10" fill="#2c3833" stroke="' + BRASS + '" stroke-width="3.5"/>';
         for (var r = 0; r < 5; r++) for (var c = 0; c < 4; c++) {
           o += '<rect x="' + (X0 + c * S + 2) + '" y="' + (Y0 + r * S + 2) + '" width="' + (S - 4) + '" height="' + (S - 4) + '" fill="#18221f" stroke="#23302b" stroke-width="1"/>';
         }
-        // Guide rails from hero target slot to exit gate
         o += '<line x1="' + (X0 + S) + '" y1="' + (Y0 + 3 * S) + '" x2="' + (X0 + S) + '" y2="' + (Y0 + 5 * S + 20) + '" stroke="' + BRASS_L + '" stroke-width="2" stroke-dasharray="5 5" opacity=".6"/>';
         o += '<line x1="' + (X0 + 3 * S) + '" y1="' + (Y0 + 3 * S) + '" x2="' + (X0 + 3 * S) + '" y2="' + (Y0 + 5 * S + 20) + '" stroke="' + BRASS_L + '" stroke-width="2" stroke-dasharray="5 5" opacity=".6"/>';
-        // Blocks
+        // 石块本体：点击选中（data-act=sel）
         for (var b = 0; b < PIECES.length; b++) {
           var p = PIECES[b], x = pz.pos[b] % 4, y = (pz.pos[b] / 4) | 0, bx = X0 + x * S + 3, by = Y0 + y * S + 3, bw = p[0] * S - 6, bh = p[1] * S - 6;
-          var fill = b === 0 ? '#4a3419' : (p[0] === 1 && p[1] === 2 ? '#3b4a45' : (p[0] === 2 ? '#465650' : '#414f4a'));
-          var stroke = b === 0 ? BRASS_L : '#232e2a';
-          o += '<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="6" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (b === 0 ? 3.5 : 2.5) + '"/>';
-          o += '<line x1="' + (bx + 6) + '" y1="' + (by + 5) + '" x2="' + (bx + bw - 6) + '" y2="' + (by + 5) + '" stroke="' + (b === 0 ? '#8c6b35' : '#63776e') + '" stroke-width="2" opacity=".7"/>';
-          if (b === 0) {
-            o += crossEmblem(bx + bw / 2, by + bh / 2, 54);
-          } else if (p[0] === 1 && p[1] === 2) {
-            o += '<line x1="' + (bx + bw * 0.35) + '" y1="' + (by + 16) + '" x2="' + (bx + bw * 0.35) + '" y2="' + (by + bh - 16) + '" stroke="#26332e" stroke-width="3"/>' +
-              '<line x1="' + (bx + bw * 0.65) + '" y1="' + (by + 16) + '" x2="' + (bx + bw * 0.65) + '" y2="' + (by + bh - 16) + '" stroke="#26332e" stroke-width="3"/>';
-          } else if (p[0] === 2) {
-            o += '<line x1="' + (bx + 14) + '" y1="' + (by + bh * 0.38) + '" x2="' + (bx + bw - 14) + '" y2="' + (by + bh * 0.38) + '" stroke="#26332e" stroke-width="3"/>' +
-              '<line x1="' + (bx + 14) + '" y1="' + (by + bh * 0.66) + '" x2="' + (bx + bw - 14) + '" y2="' + (by + bh * 0.66) + '" stroke="#26332e" stroke-width="3"/>';
-          } else {
-            o += '<polygon points="' + (bx + bw / 2) + ',' + (by + bh / 2 - 8) + ' ' + (bx + bw / 2 + 8) + ',' + (by + bh / 2) + ' ' + (bx + bw / 2) + ',' + (by + bh / 2 + 8) + ' ' + (bx + bw / 2 - 8) + ',' + (by + bh / 2) + '" fill="none" stroke="#6d857b" stroke-width="2"/>';
-          }
+          o += '<g class="pz-tile" data-act="sel" data-idx="' + b + '">' + pieceArtInner(b, bx, by, bw, bh);
+          if (b === sel) o += '<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="6" fill="none" stroke="#ffd966" stroke-width="4"/>';
+          o += '</g>';
         }
-        // Legal move arrow buttons
-        for (var bb = 0; bb < PIECES.length; bb++) {
-          var pp = PIECES[bb], xx = pz.pos[bb] % 4, yy = (pz.pos[bb] / 4) | 0;
-          var x0 = X0 + xx * S + 3, y0 = Y0 + yy * S + 3, w0 = pp[0] * S - 6, h0 = pp[1] * S - 6;
+        // 只为当前选中的石块画大号方向箭头（放在前方空格正中，38×38，绝不挤边缝、不重复 idx）
+        (function () {
+          var pp = PIECES[sel], xx = pz.pos[sel] % 4, yy = (pz.pos[sel] / 4) | 0;
           for (var d = 0; d < 4; d++) {
-            if (!movedPos(pz.pos, bb, d)) continue;
-            var ax = d === 0 ? x0 + 14 : (d === 1 ? x0 + w0 - 14 : x0 + w0 / 2);
-            var ay = d === 2 ? y0 + 14 : (d === 3 ? y0 + h0 - 14 : y0 + h0 / 2);
-            o += '<g class="pz-tile" data-act="move" data-idx="' + (bb * 4 + d) + '">' +
-              '<rect class="pz-bg" x="' + (ax - 10) + '" y="' + (ay - 10) + '" width="20" height="20" rx="5" fill="rgba(240,207,124,0.88)" stroke="#2b1e0d" stroke-width="1.5"/>' +
-              arrowPoly(ax, ay, d, 15, '#2b1e0d') + '</g>';
+            if (!movedPos(pz.pos, sel, d)) continue;
+            var ax = d === 0 ? X0 + (xx - 0.5) * S : (d === 1 ? X0 + (xx + pp[0] + 0.5) * S : X0 + (xx + pp[0] / 2) * S);
+            var ay = d === 2 ? Y0 + (yy - 0.5) * S : (d === 3 ? Y0 + (yy + pp[1] + 0.5) * S : Y0 + (yy + pp[1] / 2) * S);
+            o += '<g class="pz-tile" data-act="move" data-idx="' + (sel * 4 + d) + '">' +
+              '<rect class="pz-bg" x="' + (ax - 19) + '" y="' + (ay - 19) + '" width="38" height="38" rx="9" fill="#f0cf7c" stroke="#1d1407" stroke-width="2.5"/>' +
+              arrowPoly(ax, ay, d, 24, '#23190c') + '</g>';
           }
-        }
-        // Bottom glowing exit gate
+        })();
+        // 底部发光出口拱门
         var gx0 = X0 + S, gw = 2 * S, gy0 = Y0 + 5 * S - 2;
         o += '<rect x="' + (gx0 - 8) + '" y="' + gy0 + '" width="' + (gw + 16) + '" height="52" rx="6" fill="' + BRASS_L + '" opacity=".2"/>';
         o += '<path d="M ' + (gx0 - 4) + ' ' + (gy0 + 48) + ' L ' + (gx0 - 4) + ' ' + (gy0 + 12) + ' A ' + (gw / 2 + 4) + ' 26 0 0 1 ' + (gx0 + gw + 4) + ' ' + (gy0 + 12) + ' L ' + (gx0 + gw + 4) + ' ' + (gy0 + 48) + '" fill="none" stroke="' + BRASS_L + '" stroke-width="5"/>';
         o += '<rect x="' + (gx0 - 2) + '" y="' + (gy0 + 16) + '" width="' + (gw + 4) + '" height="34" fill="#101815"/>';
         o += arrowPoly(X0 + 2 * S, gy0 + 31, 3, 26, BRASS_L);
-        // Right instruction stone tablet (pure graphics)
-        o += '<rect x="382" y="46" width="314" height="310" rx="12" fill="#1d2623" stroke="#8c6b35" stroke-width="3"/>';
-        crossEmblem(444, 118, 46);
-        o += arrowPoly(494, 118, 1, 30);
-        // Mini goal board diagram
-        var ms = 24, mx0 = 528, my0 = 70;
+        // 右侧说明与操控石板：左上当前选中石块预览 + 右上目标示意图 + 下方真按钮十字方向键
+        o += '<rect x="374" y="40" width="330" height="344" rx="12" fill="#1d2623" stroke="#8c6b35" stroke-width="3"/>';
+        o += '<rect x="390" y="58" width="112" height="130" rx="10" fill="#26322d" stroke="#4d635a" stroke-width="2"/>';
+        (function () {
+          var sp = PIECES[sel], mw = 30 * sp[0], mh = 30 * sp[1], px = 446 - mw / 2, py = 122 - mh / 2;
+          o += pieceArtInner(sel, px, py, mw - 4, mh - 4);
+          o += '<circle cx="489" cy="69" r="10" fill="url(#brassG)" stroke="#1d1409" stroke-width="2"/>' + Art.txt(489, 73.5, String(sel + 1), 12, '#23190c', 'font-weight="bold"');
+        })();
+        var ms = 22, mx0 = 566, my0 = 60;
         o += '<rect x="' + (mx0 - 6) + '" y="' + (my0 - 6) + '" width="' + (4 * ms + 12) + '" height="' + (5 * ms + 12) + '" rx="5" fill="#141d1a" stroke="' + BRASS + '" stroke-width="2.5"/>';
         o += '<rect x="' + (mx0 + ms + 2) + '" y="' + (my0 + 3 * ms + 2) + '" width="' + (2 * ms - 4) + '" height="' + (2 * ms - 4) + '" rx="3" fill="#4a3419" stroke="' + BRASS_L + '" stroke-width="2.5"/>';
-        o += crossEmblem(mx0 + 2 * ms, my0 + 4 * ms, 24);
-        o += '<rect x="' + (mx0 + ms) + '" y="' + (my0 + 5 * ms + 6) + '" width="' + (2 * ms) + '" height="18" rx="3" fill="' + BRASS_L + '"/>';
-        // Dashed path from top-center to goal
-        o += '<line x1="' + (mx0 + 2 * ms) + '" y1="' + (my0 + 16) + '" x2="' + (mx0 + 2 * ms) + '" y2="' + (my0 + 3 * ms - 6) + '" stroke="' + BRASS_L + '" stroke-width="2.5" stroke-dasharray="4 4"/>';
-        o += arrowPoly(mx0 + 2 * ms, my0 + 3 * ms - 12, 3, 18, BRASS_L);
-        // Ghost hero at top-center outline
-        o += '<rect x="' + (mx0 + ms + 2) + '" y="' + (my0 + 2) + '" width="' + (2 * ms - 4) + '" height="' + (2 * ms - 4) + '" rx="3" fill="none" stroke="' + TEAL + '" stroke-width="2" stroke-dasharray="4 3"/>';
-        // Arrow badge legend below tablet mini board
-        o += '<rect x="420" y="256" width="236" height="72" rx="8" fill="#242f2a" stroke="#4d635a" stroke-width="2"/>';
-        [1, 3, 0, 2].forEach(function (dir, i) {
-          var bx2 = 456 + i * 54;
-          o += '<rect x="' + (bx2 - 14) + '" y="268" width="28" height="28" rx="6" fill="rgba(240,207,124,0.88)" stroke="#2b1e0d" stroke-width="2"/>';
-          o += arrowPoly(bx2, 282, dir, 20, '#2b1e0d');
+        o += crossEmblem(mx0 + 2 * ms, my0 + 4 * ms, 22);
+        o += '<rect x="' + (mx0 + ms) + '" y="' + (my0 + 5 * ms + 6) + '" width="' + (2 * ms) + '" height="14" rx="3" fill="' + BRASS_L + '"/>';
+        o += '<line x1="' + (mx0 + 2 * ms) + '" y1="' + (my0 + 14) + '" x2="' + (mx0 + 2 * ms) + '" y2="' + (my0 + 3 * ms - 6) + '" stroke="' + BRASS_L + '" stroke-width="2.5" stroke-dasharray="4 4"/>';
+        o += arrowPoly(mx0 + 2 * ms, my0 + 3 * ms - 12, 3, 16, BRASS_L);
+        if (pz.pos[0] === 13) o += Art.vicon('check', 678, 168, 22);
+        // 真按钮十字 D-pad：↑ 在上，← → 在中，↓ 在下，正中画小选中圆点（非按钮）
+        var dpad = [[2, 539, 236], [0, 483, 292], [1, 595, 292], [3, 539, 348]];
+        dpad.forEach(function (it) {
+          var d = it[0], cx = it[1], cy = it[2], legal = !!movedPos(pz.pos, sel, d);
+          o += '<g class="pz-tile" data-act="dir" data-idx="' + d + '">' +
+            '<rect class="pz-bg" x="' + (cx - 24) + '" y="' + (cy - 24) + '" width="48" height="48" rx="10" fill="' + (legal ? '#3d4c3e' : '#202825') + '" stroke="' + (legal ? BRASS_L : '#46574f') + '" stroke-width="2.5"/>' +
+            arrowPoly(cx, cy, d, 28, legal ? '#ffd966' : '#5d6f66') + '</g>';
         });
+        o += '<circle cx="539" cy="292" r="9" fill="#f0cf7c" stroke="#1d1407" stroke-width="2.5"/>';
         var st = Art.vicon('check', 230, 22, 26);
         if (pz.pos[0] !== 13) {
-          var hy = (pz.pos[0] / 4) | 0;
-          st = '<rect x="192" y="13" width="32" height="18" rx="3" fill="#4a3419" stroke="' + BRASS_L + '" stroke-width="2"/>' + Art.txt(266, 29, (hy + 1) + ' / 4', 20, BRASS_L, 'font-weight="bold"');
+          st = arrowPoly(208, 22, 1, 24, BRASS_L) + Art.txt(248, 30, String(pz.moves || 0), 22, BRASS_L, 'font-weight="bold"');
         }
         return Art.svgWrap('0 0 720 424', o, '', 'pz-svg') + Art.iconStatusBar(Art.statusSvg(st)) + Art.pzBottomIcons(resetBtnHtml(), false);
       }
